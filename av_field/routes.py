@@ -5,7 +5,7 @@ from datetime import datetime
 from uuid import UUID
 
 import frappe
-from frappe.utils import getdate, now_datetime
+from frappe.utils import getdate
 
 from av_field.records import require_agent
 
@@ -19,10 +19,19 @@ def _manager():
         frappe.throw("A Field Manager is required", frappe.PermissionError)
 
 
-def _visible(doc):
-    require_agent()
-    if not MANAGERS.intersection(frappe.get_roles()) and doc.salesperson != frappe.session.user:
-        frappe.throw("This route is assigned to another salesperson", frappe.PermissionError)
+def _can_read_stop(customer, address=None):
+    return bool(
+        customer
+        and frappe.has_permission("Customer", "read", doc=customer)
+        and (not address or frappe.has_permission("Address", "read", doc=address))
+    )
+
+
+def _can_read_route_stop(stop):
+    address = stop.address
+    if not address and stop.outlet:
+        address = frappe.db.get_value("Field Customer Outlet", stop.outlet, "address")
+    return _can_read_stop(stop.customer, address)
 
 
 def _safe_text(value, name, limit=5000):
@@ -40,18 +49,16 @@ def generate_route(call_cycle, route_date, publish=0):
     """Generate an ordered day plan from a recurring weekly call cycle."""
     _manager()
     day = getdate(route_date)
-    template = frappe.get_doc("Field Call Cycle", call_cycle)
+    template = frappe.get_doc("Field Call Cycle", call_cycle, for_update=True)
     template.check_permission("read")
     if not template.active:
         frappe.throw("The call cycle is inactive")
-    existing = frappe.get_list(
-        "Field Route Plan",
-        filters={"call_cycle": call_cycle, "route_date": day},
-        fields=["name"],
-        limit_page_length=1,
+    existing = frappe.db.get_value(
+        "Field Route Plan", {"call_cycle": call_cycle, "route_date": day},
+        "name", for_update=True,
     )
     if existing:
-        frappe.throw("A route already exists for this cycle and date: " + existing[0].name)
+        frappe.throw("A route already exists for this cycle and date")
     stops = sorted(
         [r for r in template.stops if r.day_of_week == _day(day)],
         key=lambda r: (r.sequence, r.idx),
@@ -135,7 +142,10 @@ def my_routes(expected_user, after=""):
     rows = []
     for basic in plans[:100]:
         plan = frappe.get_doc("Field Route Plan", basic.name)
-        _visible(plan)
+        if plan.salesperson != frappe.session.user or plan.status != "Published":
+            continue
+        stops = [s for s in sorted(plan.stops, key=lambda s: s.sequence)
+                 if _can_read_route_stop(s)]
         rows.append({
             "name": plan.name,
             "route_date": str(plan.route_date),
@@ -150,9 +160,9 @@ def my_routes(expected_user, after=""):
                 "next_action": s.next_action,
                 "next_action_date": str(s.next_action_date or ""),
                 "postponed_to": str(s.postponed_to or ""),
-            } for s in sorted(plan.stops, key=lambda s: s.sequence)],
+            } for s in stops],
         })
-    return {"rows": rows, "after": rows[-1]["name"] if more else None}
+    return {"rows": rows, "after": plans[99].name if more else None}
 
 
 @frappe.whitelist(methods=["GET"])
@@ -167,7 +177,7 @@ def my_outlets(expected_user, after=""):
         frappe.throw("Signed-in account changed", frappe.PermissionError)
     if not isinstance(after, str) or len(after) > 140:
         frappe.throw("Invalid cursor")
-    customers = frappe.get_all("Customer",
+    customers = frappe.get_list("Customer", limit_page_length=0,
         filters={"field_sales_user": frappe.session.user, "disabled": 0}, pluck="name")
     points = {}
     for customer in customers:
@@ -178,7 +188,7 @@ def my_outlets(expected_user, after=""):
             if name in points:
                 continue
             address = frappe.get_doc("Address", name)
-            if not address.get("field_visit_enabled"):
+            if not address.has_permission("read") or not address.get("field_visit_enabled"):
                 continue
             try:
                 lon, lat = point_from_geojson(address.get("field_geojson"))
@@ -190,11 +200,18 @@ def my_outlets(expected_user, after=""):
                 "visit_instructions": address.get("field_visit_instructions") or "",
                 "customer": customer, "address": name,
             }
-    legacy = frappe.get_all("Field Customer Outlet",
-        filters={"salesperson": frappe.session.user, "active": 1},
-        fields=["name", "outlet_name", "latitude", "longitude", "visit_instructions", "customer", "address"])
+    # Legacy outlets are manager-owned, so Desk ownership rules cannot resolve
+    # the mobile assignment. Scope the internal lookup to the active user.
+    outlet = frappe.qb.DocType("Field Customer Outlet")
+    legacy = (
+        frappe.qb.from_(outlet)
+        .select(outlet.name, outlet.outlet_name, outlet.latitude, outlet.longitude,
+                outlet.visit_instructions, outlet.customer, outlet.address)
+        .where((outlet.salesperson == frappe.session.user) & (outlet.active == 1))
+        .run(as_dict=True)
+    )
     for item in legacy:
-        if item.name not in points:
+        if item.name not in points and _can_read_stop(item.customer, item.address):
             points[item.name] = dict(item)
     names = [n for n in sorted(points) if n > after]
     page = names[:200]
@@ -254,18 +271,34 @@ def record_outcome(operation, expected_user):
     elif accuracy is not None:
         frappe.throw("Accuracy requires coordinates")
     digest = hashlib.sha256(json.dumps(op, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    existing = frappe.db.get_value("Field Route Visit Log", {"operation_id": uid}, ["name", "salesperson", "payload_hash"], as_dict=True)
-    if existing:
+    fields = ["name", "salesperson", "payload_hash"]
+
+    def acknowledgement(existing):
         if existing.salesperson != frappe.session.user or existing.payload_hash != digest:
-            frappe.throw("Outcome ID belongs to another user", frappe.PermissionError)
+            frappe.throw("Outcome ID already used with different data", frappe.PermissionError)
         return {"id": uid, "name": existing.name, "doctype": "Field Route Visit Log", "duplicate": True}
-    plan = frappe.get_doc("Field Route Plan", payload.get("plan"))
-    _visible(plan)
+
+    filters = {"operation_id": uid}
+    existing = frappe.db.get_value("Field Route Visit Log", filters, fields, as_dict=True)
+    if existing:
+        return acknowledgement(existing)
+    # Lock the parent and its stop rows before checking state. A retry waiting
+    # on this lock must read the previous transaction's acknowledgement.
+    plan = frappe.get_doc("Field Route Plan", payload.get("plan"), for_update=True)
+    if plan.salesperson != frappe.session.user:
+        frappe.throw("This route is assigned to another salesperson", frappe.PermissionError)
+    existing = frappe.db.get_value("Field Route Visit Log", filters, fields,
+                                   as_dict=True, for_update=True)
+    if existing:
+        return acknowledgement(existing)
     if plan.status != "Published":
         frappe.throw("Route is no longer published")
     stop = next((s for s in plan.stops if s.name == payload.get("stop")), None)
     if not stop:
         frappe.throw("The stop is not on the assigned route")
+    if not _can_read_route_stop(stop):
+        # Reject this record without treating it as an expired user session.
+        frappe.throw("Access to the stop's Customer or Address has changed")
     if stop.status != "Pending":
         frappe.throw("This stop is already resolved. Ask your manager to reopen it.")
     log = frappe.get_doc({

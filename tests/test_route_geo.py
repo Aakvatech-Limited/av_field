@@ -47,6 +47,19 @@ class TestRoutePlanResponse(unittest.TestCase):
         self.assertEqual(sequence[0]["arrival_seconds"], 300)
         self.assertEqual((distance,seconds), (10000.0,1200.0))
 
+    def test_malformed_response_is_rejected(self):
+        for action in ([], {"job_id": ["job-0"]}, {"job_index": True},
+                       {"job_id": "job-0", "start_time": float("inf")},
+                       {"job_id": "job-0", "job_index": 1}):
+            with self.subTest(action=action), self.assertRaises(RoutingError):
+                optimized_jobs(self.response([action]), ["job-0", "job-1"])
+
+    def test_job_index_without_id_is_supported(self):
+        sequence, _, _ = optimized_jobs(
+            self.response([{"job_index": 0, "start_time": 900}]), ["job-0"]
+        )
+        self.assertEqual(sequence, [{"id": "job-0", "arrival_seconds": 900}])
+
     def test_missing_visit_must_fail(self):
         with self.assertRaises(RoutingError):
             optimized_jobs(self.response([{"type":"job","job_id":"job-0"}]),

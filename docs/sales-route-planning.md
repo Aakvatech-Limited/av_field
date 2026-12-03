@@ -6,9 +6,9 @@ AV Field now supports a recurring weekly call cycle, individual outlet visit fre
 
 1. Maintain **ERPNext Customer**, **Territory**, and **Address** normally.
 2. Create **Field Route Zone** for territories or sales areas.
-3. Create a **Field Customer Outlet** for each physical site. Multiple outlets may reference the same Customer. Set the assigned ERPNext User, zone, coordinates (if known), visit frequency in days, expected visit duration, preferred day/time window, priority and directions/instructions. Outlets without GPS coordinates remain in the stop list, but cannot produce map navigation.
-4. Create **Field Call Cycle** for a salesperson. Add **Field Call Cycle Stop** rows for each weekday, in a manager-controlled sequence. Only active outlets assigned to the selected salesperson may be used. The planned time and visit purpose may vary by stop.
-5. Use **Generate Daily Route** on the saved Call Cycle, select the date and **Publish to Salesperson**. The backend excludes outlets visited more recently than their configured frequency (based on a previous Done log). If no outlets are due, no empty plan is created. Managers can also create a Field Route Plan manually in Desk.
+3. Assign the **Field Salesperson (User)** and **Field Visit Frequency (Days)** on each Customer. Enable field visits on each linked Address and set its location, visiting hours, and instructions as needed.
+4. Create a **Field Call Cycle** for the salesperson. Add weekly rows using **Customer + Address**, with the manager's preferred order and visit purpose. Existing call cycles can still use legacy **Field Customer Outlet** references.
+5. Use **Generate Daily Route** on a saved cycle. Select a date and publish when ready. Stops within the minimum repeat interval after a Done outcome are excluded. Managers can also create plans manually or [optimize through Geoapify](geoapify-mvp.md).
 
 ## Statuses and action details
 
@@ -40,8 +40,7 @@ Use **Field Route Plan** list filters for date, salesperson, status, and zone. R
 
 ## Current boundaries
 
-- Route ordering is controlled by the manager's call-cycle sequence. Google Maps presents the ordered driving stops in groups; the app does **not** claim real-time road-network optimization, traffic ETA or offline turn-by-turn routing.
-- Preferred visiting windows and outlet priority are stored for manager planning, but do not currently run a capacity optimizer.
+- Manual call cycles use the manager's sequence. Geoapify can sequence eligible stops and estimate arrival times when generating a plan. Its approximated traffic model uses road speeds. Google Maps directions require a connection.
 - Postponements do not automatically regenerate schedules or send notifications.
 - Route status is separate from CRM sales outcomes and transactional orders; future work can link outcomes to opportunities, samples, collections, merchandising checks and invoices.
 - GPS on the handset is optional, permission-based, and cannot by itself prove physical presence.
@@ -49,12 +48,12 @@ Use **Field Route Plan** list filters for date, salesperson, status, and zone. R
 
 ## Site QA checklist
 
-- Install/migrate the app; confirm all seven DocTypes appear in the AV Field module.
-- Create two agents, a manager, two zones and outlets assigned to different agents.
-- Generate routes for both; verify a different agent cannot download or change the other's route.
+- Install/migrate the app; confirm the route master, planning, and log DocTypes appear in the AV Field module.
+- Create two agents, a manager, two zones and Customer Addresses assigned to different agents.
+- Generate routes for both; verify a different agent cannot download or change the other's route. Remove access to one assigned Customer or Address, sync again, and verify that the affected stop and point are removed and an older unsynced outcome is rejected.
 - Download a published route, go offline, record each outcome including postponed date and GPS, reload, and reconnect.
 - Repeat one upload with the same UUID; check one log record and one status change.
-- Attempt two different updates to the same stop; the later attempt should be rejected after the first resolves it.
+- Submit two different outcomes for one stop from concurrent sessions. Verify one log and one status change. Submit the same UUID concurrently and verify both requests acknowledge that one log.
 - Verify a completed visit suppresses a fresh plan before visit_frequency_days have elapsed.
 - Verify unavailable GPS does not block saving; test multiple consecutive map-direction groups.
 - Confirm existing visits, orders and Sales Order conversion continue working.

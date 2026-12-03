@@ -2,11 +2,11 @@
 
 ## Production setup (Frappe/ERPNext v16)
 
-1. Install/migrate `av_field` v16.0.4. The app creates additive custom fields on **Customer** and **Address** if they do not already exist. It never replaces existing Address or Sales Team data.
+1. Install/migrate `av_field` v16.0.6. The app creates additive custom fields on **Customer** and **Address** if they do not already exist. It never replaces existing Address or Sales Team data.
 2. On each **Customer**, set **Field Salesperson (User)** to the real Frappe login used by the field salesperson. Set **Field Visit Frequency (Days)** (default 7); zero means visit frequency filtering is disabled. ERPNext Sales Team remains available for commission allocations.
 3. On each physical **Address** linked to that Customer, enable **Include in Field Sales Routes** and place exactly one Point marker in **Field Sales Location** (Geolocation/GeoJSON). Set preferred visit times, visit duration, priority and instructions as needed. The same Customer may have many independent Address locations.
 4. Create a **Field Route Optimization Settings** singleton, enter a Geoapify Route Planner API key (Password field), enable the provider, choose a starting **Address** with one point, and specify working hours, traffic model, maximum stops and baseline daily-credit budget.
-5. As a **Field Manager**, open the **Field Route Plan list**, choose **Generate Optimized Route**, select the salesperson User and date, and decide whether to publish immediately. The app gathers all visit-enabled, assigned Customer Addresses due by visit frequency. It sends only coordinate, stop-duration, time-window, priority and anonymous job IDs to Geoapify. Customer identities and API keys are not sent in jobs; the key stays server-side.
+5. As a **Field Manager**, open the **Field Route Plan list**, choose **Generate Optimized Route**, select the salesperson User and date, and decide whether to publish immediately. Optionally add rows under **Selected Addresses** to optimize a smaller route. With the table empty, the app gathers all readable, visit-enabled, assigned Customer Addresses due by visit frequency. Geoapify receives coordinates, stop durations, time windows, priority, and anonymous job IDs. The server authenticates the request with the configured key.
 6. Review the saved route, estimated distance and driving time. Publish the route to the salesperson. The PWA downloads the assigned route and linked Address points, then supports offline Done / Skipped / Not Done / Postponed outcomes.
 7. Google Maps driving links open on demand; they are not an offline turn-by-turn road navigator.
 
@@ -31,7 +31,7 @@ Manual recurring `Field Call Cycle Stop` rows should now select Customer + Addre
 
 - Assign salesperson Users with Field Agent role and managers with Field Manager role.
 - Only managers can optimize. The API always checks ownership/assignment via Customer and Address Dynamic Link before routing.
-- The offline snapshot includes locations for Customers assigned to the authenticated account, not all addresses.
+- The offline snapshot respects Customer and Address read permissions and scopes locations to the authenticated account’s assignments.
 - Test with two field users and overlapping customer names; verify no cross-account route or location leakage.
 - Test: one customer/multiple addresses, invalid coordinates, no selected addresses, duplicate addresses, all jobs assigned, one unassigned job, work time windows, no API key, API timeout, free quota budget, and repeated sync UUID.
 - Confirm the Geoapify provider actually optimizes a Dar es Salaam route using your own test key and representative GPS locations. This repository work does **not** include a live provider call because no API key was supplied.

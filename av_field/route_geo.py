@@ -43,33 +43,47 @@ def optimized_jobs(result, expected_ids):
     """Extract job sequence and estimated arrival seconds; refuse partial answers."""
     if not isinstance(result, dict) or result.get("type") != "FeatureCollection":
         raise RoutingError("Invalid Geoapify route response")
-    if result.get("properties", {}).get("issues"):
-        issues = result["properties"]["issues"]
-        if any(v for k, v in issues.items() if "unassigned" in k.lower()):
-            raise RoutingError("Geoapify could not schedule all requested visits")
+    properties = result.get("properties") or {}
+    issues = properties.get("issues") if isinstance(properties, dict) else None
+    if issues and not isinstance(issues, dict):
+        raise RoutingError("Invalid Geoapify routing issues")
+    if issues and any(value for key, value in issues.items() if key.lower().startswith("unassigned")):
+        raise RoutingError("Geoapify could not schedule all requested visits")
     features = result.get("features")
-    if not isinstance(features, list) or len(features) != 1:
+    if not isinstance(features, list) or len(features) != 1 or not isinstance(features[0], dict):
         raise RoutingError("Expected one Geoapify agent route")
-    props = features[0].get("properties") or {}
-    actions = props.get("actions") or []
-    seen = []
+    props = features[0].get("properties")
+    actions = props.get("actions") if isinstance(props, dict) else None
+    if not isinstance(actions, list):
+        raise RoutingError("Invalid Geoapify route actions")
+    expected = set(expected_ids)
+    seen = set()
+    sequence = []
     for action in actions:
-        # Job-bearing actions are identified by their job reference; provider
-        # releases may use different action type labels for a service visit.
-        if action.get("job_id") is None and action.get("job_index") is None:
+        if not isinstance(action, dict):
+            raise RoutingError("Invalid Geoapify route action")
+        job_id, index = action.get("job_id"), action.get("job_index")
+        if job_id is None and index is None:
             continue
-        job_id = action.get("job_id")
-        if job_id is None and isinstance(action.get("job_index"), int):
-            idx = action["job_index"]
-            if 0 <= idx < len(expected_ids):
-                job_id = expected_ids[idx]
-        if job_id not in expected_ids or job_id in [x["id"] for x in seen]:
+        if index is not None:
+            if type(index) is not int or not 0 <= index < len(expected_ids):
+                raise RoutingError("Geoapify returned an unexpected job index")
+            if job_id is not None and job_id != expected_ids[index]:
+                raise RoutingError("Geoapify returned conflicting job references")
+            job_id = expected_ids[index]
+        if not isinstance(job_id, str) or job_id not in expected or job_id in seen:
             raise RoutingError("Geoapify returned an unexpected or duplicate job")
-        seen.append({"id": job_id, "arrival_seconds": action.get("start_time")})
-    if {entry["id"] for entry in seen} != set(expected_ids):
+        arrival = action.get("start_time")
+        if arrival is not None and (
+            type(arrival) not in (int, float) or not 0 <= arrival < 86400
+        ):
+            raise RoutingError("Geoapify returned an invalid arrival time")
+        seen.add(job_id)
+        sequence.append({"id": job_id, "arrival_seconds": arrival})
+    if seen != expected:
         raise RoutingError("Geoapify returned a partial route")
-    distance = props.get("distance")
-    travel_time = props.get("time")
-    if not isinstance(distance, (int, float)) or not isinstance(travel_time, (int, float)):
-        raise RoutingError("Geoapify did not provide route totals")
-    return seen, float(distance), float(travel_time)
+    distance, travel_time = props.get("distance"), props.get("time")
+    if any(type(value) not in (int, float) or not 0 <= value < math.inf
+           for value in (distance, travel_time)):
+        raise RoutingError("Geoapify did not provide valid route totals")
+    return sequence, float(distance), float(travel_time)
