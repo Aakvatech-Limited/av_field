@@ -2,7 +2,7 @@
 
 AV Field is an installable offline PWA for ERPNext field teams. Agents record customer visits and order requests on their device, then sync when a connection returns. Managers review requests in Frappe and create draft Sales Orders using ERPNext's current pricing and validation.
 
-**Current MVP — version 16.0.4, branch `version-16-hotfix`.** Requires Frappe and ERPNext 16. This is an independent app; it does not depend on `av_track`.
+**Current MVP — version 16.0.6, branch `version-16-hotfix`.** Requires Frappe and ERPNext 16. This is an independent app; it does not depend on `av_track`.
 
 ## What is included
 
@@ -48,7 +48,7 @@ bench --site your-site migrate
 Restart the bench's application processes using your hosting platform's usual procedure. Use HTTPS in production. Service workers and GPS require a secure browser context (localhost is allowed for development).
 
 1. Assign **Field Agent** to agents and **Field Manager** to reviewers.
-2. Give agents read access to **Customer** and **Item** using existing ERPNext roles or Role Permission Manager. The app does not grant broad access to those masters.
+2. Give agents read access to **Customer**, **Item**, and **Address** (for routes) using existing ERPNext roles or Role Permission Manager. The app does not grant broad access to those masters.
 3. Use standard **User Permissions** to limit customer/territory/item visibility. Unrestricted readers download all customers/items they can see; there is no app-specific territory assignment engine yet.
 4. Reviewers also need normal **Sales Order** create/read permissions and read access to the company, customer, and items they convert. Configure selling prices, defaults, accounts, warehouses, taxes, and any mandatory custom fields in ERPNext first.
 5. Open `https://your-site/field`. It redirects to the installable shell at `/assets/av_field/pwa/index.html`.
@@ -57,7 +57,11 @@ Restart the bench's application processes using your hosting platform's usual pr
 
 The service worker is deliberately scoped to `/assets/av_field/pwa/`; it does not take control of ERPNext Desk. For offline reopening, use the installed PWA or bookmark its actual `index.html` URL. The `/field` redirect itself requires the server to be reachable.
 
-## Sales route planning (new)\n\nCreate route zones, assigned customer outlets, recurring call cycles, and published daily plans. Agents see an ordered route on the offline PWA, open driving directions, and record Done / Skipped / Not Done / Pending / Postponed outcomes with reasons and follow-up actions. Visit-outcome logs are append-only. See [route-planning setup and QA](docs/sales-route-planning.md).\n\n## Daily workflow
+## Sales route planning
+
+Assign field salespeople on **Customer** and maintain visit-enabled locations on linked ERPNext **Address** records. Managers can publish manual plans, generate recurring call-cycle routes, or optimize a daily route through Geoapify. Agents download assigned plans and record visit outcomes offline. See [route setup](docs/sales-route-planning.md) and [Geoapify setup](docs/geoapify-mvp.md).
+
+## Daily workflow
 
 **Agent:** choose a customer → save a visit or an order request → see it as pending in Activity → reconnect with the app open → sync → open the acknowledged record in ERPNext if needed.
 
@@ -78,7 +82,7 @@ Captured records are append-only. Correct captured facts with a new request; do 
 
 ## Scope remaining
 
-Planned modules: traffic-aware route reprioritization, check-in/out duration, merchandising surveys/photos, collection receipts and payment reconciliation, van stock/deliveries, cached customer-specific indicative prices, manager dashboards, and an optional native wrapper if background location becomes mandatory. These require their own permissions, offline conflict rules, and acceptance tests.
+See the [backlog](backlog.md) for rollout acceptance and proposed modules.
 
 ## Development and validation
 

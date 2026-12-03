@@ -9,10 +9,21 @@ frappe.listview_settings["Field Route Plan"] = {
            fieldtype:"Link", options:"User", reqd:1},
           {fieldname:"route_date", label:__("Route Date"),
            fieldtype:"Date", default: frappe.datetime.get_today(), reqd:1},
+          {
+            fieldname: "addresses", label: __("Selected Addresses"), fieldtype: "Table",
+            description: __("Leave empty to include all due addresses for the salesperson."),
+            in_place_edit: true,
+            fields: [{
+              fieldname: "address", label: __("Address"), fieldtype: "Link",
+              options: "Address", in_list_view: 1, reqd: 1
+            }]
+          },
           {fieldname:"publish", label:__("Publish Route to Salesperson"), fieldtype:"Check", default:0}
         ],
         primary_action_label: __("Optimize Route"),
-        primary_action(values) {
+        primary_action({addresses, ...values}) {
+          const selected = (addresses || []).map(row => row.address).filter(Boolean);
+          if (selected.length) values.selected_addresses = JSON.stringify(selected);
           frappe.call({
             method:"av_field.route_optimizer.generate_optimized_route",
             args:values,

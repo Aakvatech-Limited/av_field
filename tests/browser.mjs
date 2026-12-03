@@ -123,7 +123,10 @@ try {
   user = 'agent@example.com'; await page.reload();
   await page.waitForFunction(() => document.querySelector('#identity').textContent === 'agent@example.com');
   assert.equal(await page.locator('#visits-count').textContent(), '1');
-  expired = true; await page.locator('nav button[data-view=sync]').click(); await page.locator('#sync-now').click();
+  await page.waitForFunction(() => document.querySelector('#message').textContent.includes('up to date'));
+  await page.locator('nav button[data-view=sync]').click();
+  expired = true;
+  await page.locator('#sync-now').click();
   await page.waitForFunction(() => !document.querySelector('#locked').hidden);
   assert.equal(acknowledgements.size,3); assert.deepEqual(errors,[]);
   if (process.env.SCREENSHOT_DIR) {

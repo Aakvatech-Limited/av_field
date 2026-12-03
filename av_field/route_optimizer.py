@@ -31,11 +31,13 @@ def _linked_to_customer(address, customer):
 
 def _sales_address(customer_name, address_name, salesperson):
     customer = frappe.get_doc("Customer", customer_name)
+    customer.check_permission("read")
     if customer.disabled or customer.get("field_sales_user") != salesperson:
         raise RoutingError("Customer is disabled or not assigned to this salesperson: " + customer_name)
     if not _linked_to_customer(address_name, customer_name):
         raise RoutingError("Address is not linked to Customer: " + address_name)
     address = frappe.get_doc("Address", address_name)
+    address.check_permission("read")
     if not address.get("field_visit_enabled"):
         raise RoutingError("Address is not enabled for sales visits: " + address_name)
     location = point_from_geojson(address.get("field_geojson"))
@@ -54,7 +56,7 @@ def _due(customer_name, address_name, day, frequency):
 
 
 def _eligible_jobs(salesperson, day, selected=None):
-    customers = frappe.get_all("Customer",
+    customers = frappe.get_list("Customer", limit_page_length=0,
         filters={"field_sales_user": salesperson, "disabled": 0},
         fields=["name", "field_visit_frequency_days"], order_by="name")
     selected = set(selected) if selected is not None else None
@@ -67,7 +69,7 @@ def _eligible_jobs(salesperson, day, selected=None):
             if selected is not None and address_name not in selected:
                 continue
             address = frappe.get_doc("Address", address_name)
-            if not address.get("field_visit_enabled"):
+            if not address.has_permission("read") or not address.get("field_visit_enabled"):
                 continue
             customer, address, location = _sales_address(c.name, address_name, salesperson)
             if not _due(c.name, address_name, day, max(0, int(c.field_visit_frequency_days if c.field_visit_frequency_days is not None else 7))):
@@ -103,7 +105,7 @@ def _consume_api(settings, body):
         )
         response.raise_for_status()
         return response.json()
-    except (requests.RequestException, ValueError) as exc:
+    except (requests.RequestException, ValueError):
         # Do not log a response or exception containing an API URL with its secret.
         raise RoutingError("Geoapify optimization is unavailable; use a manual route and try again") from None
 
@@ -132,6 +134,7 @@ def create_optimized_route(salesperson, route_date, publish=False, selected_addr
     if not settings.start_address:
         raise RoutingError("Configure the route starting Address")
     start = frappe.get_doc("Address", settings.start_address)
+    start.check_permission("read")
     starting_point = point_from_geojson(start.get("field_geojson"))
     unique_locations = {tuple(starting_point)} | {tuple(j["job"]["location"]) for j in jobs}
     estimated_credits = len(unique_locations) * min(len(unique_locations), 10)
@@ -149,7 +152,7 @@ def create_optimized_route(salesperson, route_date, publish=False, selected_addr
     body = {
         "mode": "drive",
         "traffic": settings.traffic_model or "approximated",
-        "agents": [{"id": salesperson, "start_location": starting_point, "time_windows": [window]}],
+        "agents": [{"start_location": starting_point, "time_windows": [window]}],
         "jobs": [j["job"] for j in jobs],
     }
     response = _consume_api(settings, body)
