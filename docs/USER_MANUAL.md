@@ -14,6 +14,10 @@ AV Field lets sales teams follow assigned routes, record customer visits and cap
 2. Sign in with your Field Agent account. Open **Sync** and tap **Sync now**. Keep the app open until it confirms the download. Check that you can see the customers, items and published routes you need.
 3. Use your browser's **Install app** or **Add to Home Screen** option if available. Open the installed app once while online, then verify that it reopens in airplane mode. Use the installed app offline. The `/field` redirect itself requires a connection.
 
+![Demo16 ERPNext sign-in screen with email and password fields](images/demo16-sign-in.jpg)
+
+*Demo16 sign-in screen opened from AV Field.*
+
 ### Work through a route
 
 1. Open **Routes**, find the plan for your route date and follow the numbered stops.
