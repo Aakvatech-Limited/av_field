@@ -37,10 +37,20 @@ Tell your manager about postponed stops so they can add them to another plan. Us
 
 ### Record a visit or order request
 
-| Task | Steps |
-| --- | --- |
-| Record a visit | Open **Visit**, choose the customer, and add notes. For optional GPS, tap **Capture current location**. Tap **Save visit on this device**. |
-| Capture an order request | Open **Order**, choose the customer, add items and enter quantities in each item's stock unit. Combine duplicate items on one line. Add delivery instructions under **Order notes** and tap **Save order on this device**. |
+#### Record a visit
+
+1. Open **Visit**, select the customer, and add notes about the discussion or next step.
+2. To attach GPS, tap **Capture current location**. Tap **Save visit on this device** when the record is ready.
+
+![AV Field visit form filled in for a test customer on demo16](images/demo16-visit.jpg)
+
+#### Capture an order request
+
+1. Open **Order** and select the customer.
+2. Add items and enter quantities in each item's stock unit. Combine duplicate items on one line.
+3. Add delivery instructions under **Order notes**, then tap **Save order on this device**.
+
+![AV Field order request form with a test item and quantity on demo16](images/demo16-order.jpg)
 
 A saved order request goes to your manager after sync. The manager creates and reviews the draft Sales Order in ERPNext, which calculates prices and taxes.
 
@@ -49,6 +59,10 @@ A saved order request goes to your manager after sync. The manager creates and r
 1. Reconnect, keep AV Field open and tap **Sync → Sync now**. The app also attempts to sync while open when connectivity returns.
 2. Open **Activity**. **Pending** records are waiting to upload. **Synced** records have been acknowledged by ERPNext. **Rejected** records show a reason to resolve before using **Retry sync**.
 3. Use **Open in ERPNext** when available. Access to the record depends on your ERPNext permissions.
+
+![AV Field Activity showing a test visit and order request marked synced, with links to ERPNext](images/demo16-activity.jpg)
+
+*Demo16 Activity after both test records synced to ERPNext.*
 
 **Sync → Export device records** downloads a JSON copy of your local activity. Keep it in an approved location because it can contain customer information. AV Field cannot import the export. On a trusted device, use **Clear this account’s device data** only after all records have synced and you have exported any copy you need. Clearing browser storage through the browser can erase work that has yet to upload.
 
