@@ -4,6 +4,8 @@ AV Field is an installable offline PWA for ERPNext field teams. Agents record cu
 
 **Current MVP — version 16.0.6, branch `version-16-hotfix`.** Requires Frappe and ERPNext 16. This is an independent app; it does not depend on `av_track`.
 
+Read the [AV Field user manual](docs/USER_MANUAL.md) for field-agent and manager workflows.
+
 ## What is included
 
 - Customer visits with notes and optional, user-triggered GPS coordinates/accuracy.
