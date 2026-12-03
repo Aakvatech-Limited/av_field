@@ -2,9 +2,23 @@
 
 AV Field lets sales teams follow assigned routes, record customer visits and capture order requests on a phone. Prepare the phone online before the first trip. It can then save work offline and upload it to ERPNext when the connection returns.
 
+- [Screenshot guide](#screenshot-guide)
 - [Field agents](#field-agents)
 - [Field managers](#field-managers)
 - [Troubleshooting](#troubleshooting)
+
+## Screenshot guide
+
+The following screenshots were captured on **demo16** using a test customer and item. They illustrate the field agent workflow; screen details may differ depending on roles and site configuration.
+
+| Step | Screenshot | What to check |
+| --- | --- | --- |
+| 1 | [Sign in](images/demo16-sign-in.jpg) | Use the account assigned the Field Agent role. |
+| 2 | [Record a visit](images/demo16-visit.jpg) | Choose the customer, enter visit notes, and optionally capture location. |
+| 3 | [Capture an order](images/demo16-order.jpg) | Select the customer, item and stock-unit quantity before saving locally. |
+| 4 | [Verify sync](images/demo16-activity.jpg) | Check that Activity shows **Synced** and exposes **Open in ERPNext**. |
+
+These four screenshots demonstrate sign-in, form entry and synchronization. Route publishing, individual route outcomes, offline reconnection, Geoapify optimization and draft Sales Order conversion are described below but **not shown as verified demo16 screenshots**.
 
 ## Field agents
 
@@ -44,6 +58,8 @@ Tell your manager about postponed stops so they can add them to another plan. Us
 
 ![AV Field visit form filled in for a test customer on demo16](images/demo16-visit.jpg)
 
+*Demo16 Visit form: select the customer, record the discussion, and save the visit on the device.*
+
 #### Capture an order request
 
 1. Open **Order** and select the customer.
@@ -51,6 +67,8 @@ Tell your manager about postponed stops so they can add them to another plan. Us
 3. Add delivery instructions under **Order notes**, then tap **Save order on this device**.
 
 ![AV Field order request form with a test item and quantity on demo16](images/demo16-order.jpg)
+
+*Demo16 Order form: enter item quantities and order notes before saving the request on the device.*
 
 A saved order request goes to your manager after sync. The manager creates and reviews the draft Sales Order in ERPNext, which calculates prices and taxes.
 
