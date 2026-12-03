@@ -2,9 +2,23 @@
 
 AV Field lets sales teams follow assigned routes, record customer visits and capture order requests on a phone. Prepare the phone online before the first trip. It can then save work offline and upload it to ERPNext when the connection returns.
 
+- [Screenshot guide](#screenshot-guide)
 - [Field agents](#field-agents)
 - [Field managers](#field-managers)
 - [Troubleshooting](#troubleshooting)
+
+## Screenshot guide
+
+The following screenshots were captured on **demo16** using a test customer and item. They illustrate the field agent workflow; screen details may differ depending on roles and site configuration.
+
+| Step | Screenshot | What to check |
+| --- | --- | --- |
+| 1 | [Sign in](images/demo16-sign-in.jpg) | Use the account assigned the Field Agent role. |
+| 2 | [Record a visit](images/demo16-visit.jpg) | Choose the customer, enter visit notes, and optionally capture location. |
+| 3 | [Capture an order](images/demo16-order.jpg) | Select the customer, item and stock-unit quantity before saving locally. |
+| 4 | [Verify sync](images/demo16-activity.jpg) | Check that Activity shows **Synced** and exposes **Open in ERPNext**. |
+
+These four screenshots demonstrate sign-in, form entry and synchronization. Route publishing, individual route outcomes, offline reconnection, Geoapify optimization and draft Sales Order conversion are described below but **not shown as verified demo16 screenshots**.
 
 ## Field agents
 
@@ -13,6 +27,10 @@ AV Field lets sales teams follow assigned routes, record customer visits and cap
 1. While online, open `/field` on your ERPNext site. In Desk, you can also use **AV Field → Open Offline App**.
 2. Sign in with your Field Agent account. Open **Sync** and tap **Sync now**. Keep the app open until it confirms the download. Check that you can see the customers, items and published routes you need.
 3. Use your browser's **Install app** or **Add to Home Screen** option if available. Open the installed app once while online, then verify that it reopens in airplane mode. Use the installed app offline. The `/field` redirect itself requires a connection.
+
+![Demo16 ERPNext sign-in screen with email and password fields](images/demo16-sign-in.jpg)
+
+*Demo16 sign-in screen opened from AV Field.*
 
 ### Work through a route
 
@@ -33,10 +51,24 @@ Tell your manager about postponed stops so they can add them to another plan. Us
 
 ### Record a visit or order request
 
-| Task | Steps |
-| --- | --- |
-| Record a visit | Open **Visit**, choose the customer, and add notes. For optional GPS, tap **Capture current location**. Tap **Save visit on this device**. |
-| Capture an order request | Open **Order**, choose the customer, add items and enter quantities in each item's stock unit. Combine duplicate items on one line. Add delivery instructions under **Order notes** and tap **Save order on this device**. |
+#### Record a visit
+
+1. Open **Visit**, select the customer, and add notes about the discussion or next step.
+2. To attach GPS, tap **Capture current location**. Tap **Save visit on this device** when the record is ready.
+
+![AV Field visit form filled in for a test customer on demo16](images/demo16-visit.jpg)
+
+*Demo16 Visit form: select the customer, record the discussion, and save the visit on the device.*
+
+#### Capture an order request
+
+1. Open **Order** and select the customer.
+2. Add items and enter quantities in each item's stock unit. Combine duplicate items on one line.
+3. Add delivery instructions under **Order notes**, then tap **Save order on this device**.
+
+![AV Field order request form with a test item and quantity on demo16](images/demo16-order.jpg)
+
+*Demo16 Order form: enter item quantities and order notes before saving the request on the device.*
 
 A saved order request goes to your manager after sync. The manager creates and reviews the draft Sales Order in ERPNext, which calculates prices and taxes.
 
@@ -45,6 +77,10 @@ A saved order request goes to your manager after sync. The manager creates and r
 1. Reconnect, keep AV Field open and tap **Sync → Sync now**. The app also attempts to sync while open when connectivity returns.
 2. Open **Activity**. **Pending** records are waiting to upload. **Synced** records have been acknowledged by ERPNext. **Rejected** records show a reason to resolve before using **Retry sync**.
 3. Use **Open in ERPNext** when available. Access to the record depends on your ERPNext permissions.
+
+![AV Field Activity showing a test visit and order request marked synced, with links to ERPNext](images/demo16-activity.jpg)
+
+*Demo16 Activity after both test records synced to ERPNext.*
 
 **Sync → Export device records** downloads a JSON copy of your local activity. Keep it in an approved location because it can contain customer information. AV Field cannot import the export. On a trusted device, use **Clear this account’s device data** only after all records have synced and you have exported any copy you need. Clearing browser storage through the browser can erase work that has yet to upload.
 
